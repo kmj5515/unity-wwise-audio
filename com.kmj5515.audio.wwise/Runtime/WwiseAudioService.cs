@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Audio.Wwise
+{
+    /// <summary>
+    /// IAudioService의 Wwise 구현. AkUnitySoundEngine 호출은 이 어셈블리 안에만 둔다.
+    /// GameObject는 Wwise 통합이 첫 호출 때 AkGameObj를 붙여 자동 등록한다.
+    /// </summary>
+    public sealed class WwiseAudioService : IAudioService, IDisposable
+    {
+        // Wwise 게임 오브젝트 하나에 걸 수 있는 Aux Send는 최대 4개. 네이티브 버퍼라 재사용한다.
+        private AkAuxSendArray auxSends = new();
+
+        public AudioPlayback PostEvent(string eventName, GameObject emitter)
+        {
+            if (string.IsNullOrEmpty(eventName) || emitter == null) return AudioPlayback.Invalid;
+
+            uint id = AkUnitySoundEngine.PostEvent(eventName, emitter);
+            if (id == AkUnitySoundEngine.AK_INVALID_PLAYING_ID)
+                Debug.LogWarning($"[Audio.Wwise] 이벤트 '{eventName}' 재생 실패 (뱅크가 로드됐는지, 이름이 맞는지 확인)", emitter);
+            return new AudioPlayback(id);
+        }
+
+        public void Stop(AudioPlayback playback, int fadeOutMs = 0)
+        {
+            if (!playback.IsValid) return;
+            AkUnitySoundEngine.StopPlayingID(playback.Id, Math.Max(0, fadeOutMs),
+                AkCurveInterpolation.AkCurveInterpolation_Linear);
+        }
+
+        public void StopAll(GameObject emitter)
+        {
+            if (emitter == null) return;
+            AkUnitySoundEngine.StopAll(emitter);
+        }
+
+        public void SetSwitch(string switchGroup, string switchValue, GameObject emitter)
+        {
+            if (string.IsNullOrEmpty(switchGroup) || string.IsNullOrEmpty(switchValue) || emitter == null) return;
+            Check(AkUnitySoundEngine.SetSwitch(switchGroup, switchValue, emitter), $"SetSwitch {switchGroup}/{switchValue}");
+        }
+
+        public void SetState(string stateGroup, string stateValue)
+        {
+            if (string.IsNullOrEmpty(stateGroup) || string.IsNullOrEmpty(stateValue)) return;
+            Check(AkUnitySoundEngine.SetState(stateGroup, stateValue), $"SetState {stateGroup}/{stateValue}");
+        }
+
+        public void SetRtpc(string rtpcName, float value, GameObject emitter = null)
+        {
+            if (string.IsNullOrEmpty(rtpcName)) return;
+            var result = emitter != null
+                ? AkUnitySoundEngine.SetRTPCValue(rtpcName, value, emitter)
+                : AkUnitySoundEngine.SetRTPCValue(rtpcName, value);
+            // 슬라이더를 끄는 동안 매 프레임 불리므로 같은 RTPC의 실패 경고는 한 번만 낸다.
+            if (result != AKRESULT.AK_Success && warnedRtpcs.Add(rtpcName))
+                Debug.LogWarning($"[Audio.Wwise] SetRtpc {rtpcName} 실패: {result} (Wwise 프로젝트에 Game Parameter가 있는지 확인)");
+        }
+
+        private readonly HashSet<string> warnedRtpcs = new();
+
+        public void SetAuxSend(string auxBusName, float sendLevel, GameObject emitter)
+        {
+            if (emitter == null || auxSends == null) return;
+
+            auxSends.Reset();
+            if (!string.IsNullOrEmpty(auxBusName))
+                auxSends.Add(AkUnitySoundEngine.GetIDFromString(auxBusName), Mathf.Clamp01(sendLevel));
+
+            Check(AkUnitySoundEngine.SetGameObjectAuxSendValues(emitter, auxSends, (uint)auxSends.Count()),
+                $"SetAuxSend {auxBusName}");
+        }
+
+        public void Dispose()
+        {
+            auxSends?.Dispose();
+            auxSends = null;
+        }
+
+        private static void Check(AKRESULT result, string what)
+        {
+            if (result != AKRESULT.AK_Success)
+                Debug.LogWarning($"[Audio.Wwise] {what} 실패: {result}");
+        }
+    }
+}

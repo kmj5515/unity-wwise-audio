@@ -1,0 +1,26 @@
+{
+    "name": "Audio.Wwise",
+    "rootNamespace": "Audio.Wwise",
+    "references": [
+        "Audio",
+        "AK.Wwise.Unity.API",
+        "AK.Wwise.Unity.Addressables"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "KMJ_WWISE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.audiokinetic.wwise.addressables",
+            "expression": "",
+            "define": "KMJ_WWISE"
+        }
+    ],
+    "noEngineReferences": false
+}
