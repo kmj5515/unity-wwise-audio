@@ -2,6 +2,7 @@
     "name": "Audio.Wwise.Editor",
     "rootNamespace": "Audio.Wwise.Editor",
     "references": [
+        "Audio",
         "Audio.Wwise",
         "AK.Wwise.Unity.API",
         "AK.Wwise.Unity.MonoBehaviour",

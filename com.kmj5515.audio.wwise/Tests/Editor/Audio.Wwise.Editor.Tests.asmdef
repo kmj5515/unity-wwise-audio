@@ -1,0 +1,32 @@
+{
+    "name": "Audio.Wwise.Editor.Tests",
+    "rootNamespace": "Audio.Wwise.Editor.Tests",
+    "references": [
+        "Audio",
+        "Audio.Wwise.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "KMJ_WWISE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.audiokinetic.wwise.addressables",
+            "expression": "",
+            "define": "KMJ_WWISE"
+        }
+    ],
+    "noEngineReferences": false
+}

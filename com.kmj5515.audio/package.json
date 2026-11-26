@@ -1,6 +1,6 @@
 {
   "name": "com.kmj5515.audio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "Audio (Core)",
   "description": "Sound-engine-independent audio layer: IAudioService, sound bank lifetime management (ref count, shared loads, delayed unload), audio zones, footsteps and volume settings. No Wwise dependency, fully testable with fakes.\n\n사운드 엔진과 무관한 오디오 계층: 서비스 인터페이스, 사운드뱅크 수명 관리(참조 카운트·지연 해제), 오디오 구역, 발소리, 볼륨 설정.",
   "unity": "6000.0",
