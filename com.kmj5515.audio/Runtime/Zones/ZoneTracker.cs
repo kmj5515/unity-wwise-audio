@@ -18,6 +18,7 @@ namespace Audio
     ///             새 뱅크를 먼저 잡고 이전 것을 나중에 놓아 공유 뱅크가 0으로 떨어지지 않게 한다.
     ///             뱅크가 비동기로 올라오는 중이면 앰비언스 재생을 미뤘다가, 다 올라온 뒤의 Update에서 재생한다
     ///             (사운드 엔진은 메모리에 없는 이벤트를 실패시킨다). 이전 앰비언스는 기다리지 않고 바로 줄인다.
+    ///   일시정지: 앰비언스는 PostEventIgnoringPause로 내므로 게임 일시정지 중에도 계속 난다.
     /// </summary>
     public sealed class ZoneTracker : IDisposable
     {
@@ -148,7 +149,8 @@ namespace Audio
         private void PostAmbience()
         {
             ambiencePending = false;
-            ambiencePlayback = audio.PostEvent(ambienceEvent, emitter);
+            // 앰비언스는 게임 일시정지 중에도 계속 난다. 일시정지 메뉴에서 볼륨을 바꾸면 바로 들리게 한다.
+            ambiencePlayback = audio.PostEventIgnoringPause(ambienceEvent, emitter);
         }
 
         /// <summary>존이 잡은 뱅크가 모두 올라왔으면 true. 뱅크 관리를 안 하거나 잡은 뱅크가 없으면 바로 true.</summary>

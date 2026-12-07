@@ -13,11 +13,54 @@ namespace Audio.Wwise
         // Wwise 게임 오브젝트 하나에 걸 수 있는 Aux Send는 최대 4개. 네이티브 버퍼라 재사용한다.
         private AkAuxSendArray auxSends = new();
 
+        // 게임 일시정지를 따르는 재생. 엔진 전체 Suspend는 쓰지 않는다: Wwise 통합(AkSoundEngineController)이
+        // 창 포커스가 돌아올 때 WakeupFromSuspend를 불러 게임 일시정지를 풀어 버리고, 앰비언스까지 멈추기 때문이다.
+        private readonly PausablePlaybacks pausable;
+        private readonly AkCallbackManager.EventCallback onEventEnd;
+
+        public WwiseAudioService()
+        {
+            pausable = new PausablePlaybacks(
+                p => AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Pause, p.Id),
+                p => AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Resume, p.Id));
+            onEventEnd = OnEventEnd; // 재생마다 델리게이트를 새로 만들지 않게 한 번만 만든다.
+        }
+
+        public bool IsPaused => pausable.IsPaused;
+
+        /// <summary>테스트용. 일시정지를 따르는 재생 중 아직 끝나지 않은 수.</summary>
+        internal int PausableCount => pausable.Count;
+
         public AudioPlayback PostEvent(string eventName, GameObject emitter)
         {
-            if (string.IsNullOrEmpty(eventName) || emitter == null) return AudioPlayback.Invalid;
+            if (!CanPost(eventName, emitter)) return AudioPlayback.Invalid;
 
-            uint id = AkUnitySoundEngine.PostEvent(eventName, emitter);
+            // 끝났을 때 장부에서 빼야 하므로 EndOfEvent 콜백을 받는다. 콜백은 메인 스레드(AkCallbackManager)에서 온다.
+            uint id = AkUnitySoundEngine.PostEvent(eventName, emitter, (uint)AkCallbackType.AK_EndOfEvent, onEventEnd, null);
+            var playback = Checked(id, eventName, emitter);
+            pausable.Add(playback);
+            return playback;
+        }
+
+        public AudioPlayback PostEventIgnoringPause(string eventName, GameObject emitter)
+        {
+            if (!CanPost(eventName, emitter)) return AudioPlayback.Invalid;
+            return Checked(AkUnitySoundEngine.PostEvent(eventName, emitter), eventName, emitter);
+        }
+
+        public void SetPaused(bool paused) => pausable.SetPaused(paused);
+
+        private void OnEventEnd(object cookie, AkCallbackType type, AkCallbackInfo info)
+        {
+            if (type == AkCallbackType.AK_EndOfEvent && info is AkEventCallbackInfo end)
+                pausable.Remove(new AudioPlayback(end.playingID));
+        }
+
+        private static bool CanPost(string eventName, GameObject emitter) =>
+            !string.IsNullOrEmpty(eventName) && emitter != null;
+
+        private static AudioPlayback Checked(uint id, string eventName, GameObject emitter)
+        {
             if (id == AkUnitySoundEngine.AK_INVALID_PLAYING_ID)
                 Debug.LogWarning($"[Audio.Wwise] 이벤트 '{eventName}' 재생 실패 (뱅크가 로드됐는지, 이름이 맞는지 확인)", emitter);
             return new AudioPlayback(id);
@@ -75,6 +118,7 @@ namespace Audio.Wwise
 
         public void Dispose()
         {
+            pausable.Clear();
             auxSends?.Dispose();
             auxSends = null;
         }

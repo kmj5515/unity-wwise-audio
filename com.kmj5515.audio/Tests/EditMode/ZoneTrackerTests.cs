@@ -331,5 +331,21 @@ namespace Audio.Tests
 
             CollectionAssert.IsEmpty(audio.Calls, "실패한 뱅크의 이벤트는 재생해도 실패하므로 부르지 않는다");
         }
+
+        [Test]
+        public void Ambience_IgnoresGamePause_BothImmediateAndDeferred()
+        {
+            var village = Zone("village", Profile("Play_Village"), 0f, 10f);
+            Move(0f, village);
+            CollectionAssert.AreEquivalent(new[] { 1u }, audio.IgnoringPause, "바로 재생한 앰비언스");
+
+            backend.Async = true;
+            var forest = Zone("forest", Profile("Play_Forest", bankNames: new[] { "Forest" }), 20f, 10f);
+            Move(20f, village, forest);
+            backend.FinishLoading("Forest");
+            Move(21f, village, forest);
+
+            CollectionAssert.AreEquivalent(new[] { 1u, 2u }, audio.IgnoringPause, "뱅크를 기다렸다가 재생한 앰비언스");
+        }
     }
 }

@@ -32,6 +32,20 @@ namespace Audio
         /// auxBusName이 비어 있으면 send를 모두 해제한다.
         /// </summary>
         void SetAuxSend(string auxBusName, float sendLevel, GameObject emitter);
+
+        /// <summary>
+        /// 게임 일시정지. true면 PostEvent로 낸 소리를 모두 멈추고, false면 멈춘 자리에서 잇는다.
+        /// 멈춘 동안 PostEvent로 낸 소리도 바로 멈춘 상태가 된다. 같은 값을 여러 번 줘도 한 번과 같다.
+        /// PostEventIgnoringPause로 낸 소리는 영향을 받지 않는다.
+        /// 기본 구현은 아무것도 하지 않는다(일시정지를 지원하지 않는 구현체용).
+        /// </summary>
+        void SetPaused(bool paused) { }
+
+        /// <summary>
+        /// 게임 일시정지를 따르지 않는 재생. 예: 앰비언스 — 일시정지 메뉴에서 볼륨을 바꾸면 바로 들려야 한다.
+        /// 기본 구현은 PostEvent와 같다.
+        /// </summary>
+        AudioPlayback PostEventIgnoringPause(string eventName, GameObject emitter) => PostEvent(eventName, emitter);
     }
 
     /// <summary>PostEvent 결과. 사운드 엔진의 재생 ID를 감싼다. 0은 실패를 뜻한다.</summary>

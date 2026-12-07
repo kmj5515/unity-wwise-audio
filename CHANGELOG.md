@@ -2,6 +2,18 @@
 
 두 패키지(`com.kmj5515.audio`, `com.kmj5515.audio.wwise`)는 같은 버전으로 함께 올린다.
 
+## [1.2.0] - 2026-12-07
+### Added
+- 게임 일시정지: `IAudioService.SetPaused(bool)`. `PostEvent`로 낸 소리를 멈추고 이어서 재생한다. 멈춘 동안 낸 소리도 바로 멈춘다.
+- `IAudioService.PostEventIgnoringPause`: 일시정지를 따르지 않는 재생. 오디오 존 앰비언스가 쓴다(일시정지 메뉴에서 볼륨 변화를 바로 듣게).
+- `PausablePlaybacks`: 일시정지를 따르는 재생 장부(엔진 무관, EditMode 테스트).
+- Wwise: 재생 ID별 `ExecuteActionOnPlayingID`로 Pause/Resume, `AK_EndOfEvent` 콜백으로 끝난 재생을 장부에서 뺀다.
+  엔진 전체 `Suspend`는 쓰지 않는다(Wwise 통합이 포커스 복귀 때 `WakeupFromSuspend`로 풀어 버림).
+
+### Changed
+- 새 인터페이스 메서드 두 개는 기본 구현이 있어 기존 `IAudioService` 구현체는 고치지 않아도 컴파일된다
+  (`SetPaused`는 아무것도 안 함, `PostEventIgnoringPause`는 `PostEvent`와 같음).
+
 ## [1.1.0] - 2026-11-26
 ### Added
 - Wwise 이름 검증: 프로필·볼륨 RTPC·발소리의 이름을 SoundbanksInfo.json과 비교. 대소문자 무시, 오타 시 가장 가까운 이름 제안 (`Tools > Audio > Wwise 이름 검사`).

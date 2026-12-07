@@ -1,6 +1,6 @@
 {
   "name": "com.kmj5515.audio.wwise",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "displayName": "Audio (Wwise Backend)",
   "description": "Wwise implementation of com.kmj5515.audio: IAudioService over AkSoundEngine and sound bank loading through Wwise Addressables. Requires the Wwise Unity integration (installed via Wwise Launcher) and com.audiokinetic.wwise.addressables; compiles to nothing until the latter is installed.\n\ncom.kmj5515.audio의 Wwise 구현. Wwise 통합과 Wwise Addressables 패키지가 있어야 동작한다.",
   "unity": "6000.0",
@@ -12,7 +12,7 @@
   "changelogUrl": "https://github.com/kmj5515/unity-wwise-audio/blob/main/CHANGELOG.md",
   "licensesUrl": "https://github.com/kmj5515/unity-wwise-audio/blob/main/LICENSE.md",
   "dependencies": {
-    "com.kmj5515.audio": "1.1.0"
+    "com.kmj5515.audio": "1.2.0"
   },
   "keywords": [
     "audio",

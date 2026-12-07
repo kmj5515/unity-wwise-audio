@@ -8,7 +8,20 @@ namespace Audio.Tests
     {
         public readonly List<string> Calls = new();
         public readonly HashSet<string> FailingEvents = new();
+
+        /// <summary>PostEventIgnoringPause로 낸 재생 ID. 호출 기록 문자열은 PostEvent와 같다.</summary>
+        public readonly HashSet<uint> IgnoringPause = new();
+
         private uint nextId = 1;
+
+        public AudioPlayback PostEventIgnoringPause(string eventName, GameObject emitter)
+        {
+            var playback = PostEvent(eventName, emitter);
+            if (playback.IsValid) IgnoringPause.Add(playback.Id);
+            return playback;
+        }
+
+        public void SetPaused(bool paused) => Calls.Add(paused ? "pause" : "resume");
 
         public AudioPlayback PostEvent(string eventName, GameObject emitter)
         {

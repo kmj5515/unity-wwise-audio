@@ -149,6 +149,34 @@ namespace Audio.Wwise.Tests
             AssertNoProblems();
         }
 
+        [UnityTest]
+        public IEnumerator Pause_HoldsFootstep_UntilResume_ThenEndCallbackForgetsIt()
+        {
+            var player = NewObject("Player", Vector3.zero);
+            using (var handle = banks.Acquire("Player"))
+            {
+                yield return WaitUntil(() => { Tick(); return handle.IsReady; }, "Player 뱅크 로드");
+                service.SetSwitch("Footstep_Surface", "Dirt", player);
+
+                // 멈춘 동안 낸 소리는 바로 멈춘 상태가 된다.
+                service.SetPaused(true);
+                var playback = service.PostEvent("Play_Footstep", player);
+                Assert.IsTrue(playback.IsValid, "Play_Footstep 재생 ID");
+                Assert.AreEqual(1, service.PausableCount);
+
+                // 발소리는 약 0.2초. 멈춰 있으면 1초가 지나도 끝나지 않는다.
+                yield return new WaitForSecondsRealtime(1f);
+                CollectionAssert.Contains(PlayingIds(player), playback.Id, "멈춘 발소리가 엔진에 남아 있음");
+                Assert.AreEqual(1, service.PausableCount);
+
+                // 재개하면 끝까지 재생되고, EndOfEvent 콜백이 장부에서 뺀다.
+                service.SetPaused(false);
+                yield return WaitUntil(() => service.PausableCount == 0, "재개 후 재생 종료 콜백");
+                yield return WaitUntil(() => PlayingIds(player).Length == 0, "발소리 재생 종료");
+            }
+            AssertNoProblems();
+        }
+
         [Test]
         public void UnknownBank_ThrowsWithoutTouchingEngine()
         {
