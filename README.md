@@ -9,6 +9,50 @@ A sound-engine-independent audio layer for Unity, with a Wwise backend. Two pack
 
 게임 코드는 `IAudioService`만 부릅니다. Wwise를 직접 부르지 않으므로, 코어 패키지만으로 가짜 백엔드를 넣어 테스트할 수 있습니다.
 
+## 한눈에 보기
+```mermaid
+flowchart LR
+    subgraph Game["게임"]
+        Foot["FootstepAudio<br/>발소리"]
+        Zone["AudioZoneListener<br/>지역 배경음"]
+        Menu["볼륨 · 일시정지 메뉴"]
+    end
+    subgraph Core["com.kmj5515.audio (Wwise 몰라도 됨)"]
+        Service["IAudioService<br/>소리 재생"]
+        Banks["SoundBankManager<br/>뱅크 올리고 내리기"]
+    end
+    subgraph Wwise["com.kmj5515.audio.wwise"]
+        WService["WwiseAudioService"]
+        WBanks["WwiseSoundBankBackend"]
+    end
+    Foot --> Service
+    Foot --> Banks
+    Zone --> Service
+    Zone --> Banks
+    Menu --> Service
+    Service --> WService
+    Banks --> WBanks
+    WService --> Engine[("Wwise")]
+    WBanks --> Engine
+```
+
+- 게임 쪽은 **가운데 두 개만** 압니다. Wwise를 다른 엔진으로 바꿔도 게임 코드는 그대로입니다.
+- 씬의 `WwiseAudioBootstrap`이 둘을 만들어 발소리·존 컴포넌트에 넘겨 줍니다.
+
+뱅크 하나의 일생:
+
+```mermaid
+stateDiagram-v2
+    state "로드 중" as Loading
+    state "사용 중" as InUse
+    state "10초 대기" as Waiting
+    [*] --> Loading: 처음 요청
+    Loading --> InUse: 로드 끝
+    InUse --> Waiting: 아무도 안 씀
+    Waiting --> InUse: 다시 요청 (로드 안 함)
+    Waiting --> [*]: 10초 지나면 언로드
+```
+
 ## 사운드뱅크 관리
 뱅크를 언제 올리고 내릴지는 `SoundBankManager`가 정합니다.
 
