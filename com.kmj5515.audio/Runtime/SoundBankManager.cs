@@ -45,6 +45,27 @@ namespace Audio
         public float UnloadDelaySeconds = 10f;
     }
 
+    /// <summary>디버그 표시용 뱅크 하나의 스냅샷.</summary>
+    public readonly struct BankEntryInfo
+    {
+        public BankEntryInfo(string bankName, int refCount, bool isReady, float unloadIn)
+        {
+            BankName = bankName;
+            RefCount = refCount;
+            IsReady = isReady;
+            UnloadIn = unloadIn;
+        }
+
+        public string BankName { get; }
+        public int RefCount { get; }
+
+        /// <summary>로드가 끝나 이벤트를 재생할 수 있으면 true. false면 아직 올라오는 중이다.</summary>
+        public bool IsReady { get; }
+
+        /// <summary>참조 0으로 언로드를 기다리는 중이면 남은 초, 아니면 -1.</summary>
+        public float UnloadIn { get; }
+    }
+
     /// <summary>
     /// 사운드뱅크 참조 카운트 관리.
     ///  1) 같은 뱅크를 여러 곳(존, 이미터)에서 요청해도 한 번만 올린다.
@@ -82,6 +103,29 @@ namespace Audio
         public int GetRefCount(string bankName) =>
             bankName != null && entries.TryGetValue(bankName, out var entry) ? entry.RefCount : 0;
 
+        /// <summary>지금까지 backend에 요청한 실제 로드 수. 같은 뱅크 공유·지연 언로드 중 재사용은 세지 않는다.</summary>
+        public int TotalLoadCount { get; private set; }
+
+        /// <summary>지금까지 실제로 내린 수(지연 언로드 + Dispose). 비동기 로드 실패는 세지 않는다.</summary>
+        public int TotalUnloadCount { get; private set; }
+
+        public float UnloadDelaySeconds => options.UnloadDelaySeconds;
+
+        /// <summary>디버그 표시용: 지금 가진 뱅크를 results에 채운다(먼저 비움).</summary>
+        public void GetEntries(List<BankEntryInfo> results)
+        {
+            if (results == null) throw new ArgumentNullException(nameof(results));
+            results.Clear();
+            float now = clock();
+            foreach (var entry in entries.Values)
+            {
+                float unloadIn = entry.RefCount == 0
+                    ? Math.Max(0f, options.UnloadDelaySeconds - (now - entry.ReleasedAt))
+                    : -1f;
+                results.Add(new BankEntryInfo(entry.BankName, entry.RefCount, backend.IsReady(entry.BankName), unloadIn));
+            }
+        }
+
         public ISoundBankHandle Acquire(string bankName)
         {
             if (disposed) throw new ObjectDisposedException(nameof(SoundBankManager));
@@ -90,6 +134,7 @@ namespace Audio
             if (!entries.TryGetValue(bankName, out var entry))
             {
                 backend.Load(bankName); // 실패하면 예외가 그대로 나가고 등록하지 않는다
+                TotalLoadCount++;
                 entry = new Entry(bankName);
                 entries.Add(bankName, entry);
             }
@@ -125,6 +170,7 @@ namespace Audio
             {
                 entry.Unloaded = true;
                 backend.Unload(entry.BankName);
+                TotalUnloadCount++;
             }
             entries.Clear();
         }
@@ -134,6 +180,7 @@ namespace Audio
             entries.Remove(entry.BankName);
             entry.Unloaded = true;
             backend.Unload(entry.BankName);
+            TotalUnloadCount++;
         }
 
         /// <summary>로드되지 않았으니 backend.Unload는 부르지 않는다.</summary>

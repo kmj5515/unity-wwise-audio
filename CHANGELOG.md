@@ -9,6 +9,7 @@
 - `PausablePlaybacks`: 일시정지를 따르는 재생 장부(엔진 무관, EditMode 테스트).
 - Wwise: 재생 ID별 `ExecuteActionOnPlayingID`로 Pause/Resume, `AK_EndOfEvent` 콜백으로 끝난 재생을 장부에서 뺀다.
   엔진 전체 `Suspend`는 쓰지 않는다(Wwise 통합이 포커스 복귀 때 `WakeupFromSuspend`로 풀어 버림).
+- 진단용 읽기 API: `SoundBankManager.GetEntries(List<BankEntryInfo>)`(뱅크 이름·참조 수·준비 여부·언로드까지 남은 초), `TotalLoadCount`·`TotalUnloadCount`(실제 로드·언로드 수, churn을 런타임에서 확인), `UnloadDelaySeconds`. 에셋 로더의 `GetEntries`와 같은 모양(호출자가 넘긴 리스트를 비우고 채움).
 
 ### Changed
 - 새 인터페이스 메서드 두 개는 기본 구현이 있어 기존 `IAudioService` 구현체는 고치지 않아도 컴파일된다

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Audio.Tests
@@ -166,6 +167,50 @@ namespace Audio.Tests
             Assert.DoesNotThrow(() => forest.Dispose());
             Assert.AreEqual(2, backend.Unloads.Count, "이미 내린 뱅크를 다시 내리지 않는다");
             Assert.Throws<ObjectDisposedException>(() => manager.Acquire("Forest"));
+        }
+        [Test]
+        public void GetEntries_ReportsRefCountReadinessAndUnloadCountdown()
+        {
+            backend.Async = true;
+            var forest = manager.Acquire("Forest");
+            manager.Acquire("Forest");
+            var cave = manager.Acquire("Cave");
+            backend.FinishLoading("Cave");
+            cave.Dispose();
+            now = 4f;
+
+            var results = new List<BankEntryInfo> { default };
+            manager.GetEntries(results);
+
+            Assert.AreEqual(2, results.Count, "먼저 비우고 채운다");
+            var f = results.Find(e => e.BankName == "Forest");
+            var c = results.Find(e => e.BankName == "Cave");
+            Assert.AreEqual(2, f.RefCount);
+            Assert.IsFalse(f.IsReady, "비동기 로드가 끝나기 전");
+            Assert.AreEqual(-1f, f.UnloadIn, "참조가 남아 있으면 -1");
+            Assert.AreEqual(0, c.RefCount);
+            Assert.IsTrue(c.IsReady);
+            Assert.AreEqual(Delay - 4f, c.UnloadIn, 1e-4f);
+            forest.Dispose();
+        }
+
+        [Test]
+        public void TotalCounts_CountOnlyRealLoadsAndUnloads()
+        {
+            var a = manager.Acquire("Forest");
+            manager.Acquire("Forest");       // 공유: 로드 안 함
+            a.Dispose();
+            var b = manager.Acquire("Cave");
+            b.Dispose();
+            manager.Acquire("Cave");          // 지연 언로드 중 재사용: 로드 안 함
+            now = Delay + 1f;
+            manager.Tick();                   // 아무것도 0이 아님
+
+            Assert.AreEqual(2, manager.TotalLoadCount);
+            Assert.AreEqual(0, manager.TotalUnloadCount);
+
+            manager.Dispose();
+            Assert.AreEqual(2, manager.TotalUnloadCount);
         }
     }
 }

@@ -4,8 +4,8 @@ A sound-engine-independent audio layer for Unity, with a Wwise backend. Two pack
 
 | 패키지 | 내용 | Wwise 필요 |
 |---|---|---|
-| [`com.kmj5515.audio`](com.kmj5515.audio) | 오디오 서비스 인터페이스, 사운드뱅크 수명 관리, 오디오 존, 발소리, 볼륨 설정 | 아니요 |
-| [`com.kmj5515.audio.wwise`](com.kmj5515.audio.wwise) | 위 인터페이스의 Wwise 구현, Wwise Addressables로 뱅크 로드 | 예 |
+| [`com.kmj5515.audio`](com.kmj5515.audio) | 오디오 서비스 인터페이스, 사운드뱅크 수명 관리, 오디오 존, 발소리, 볼륨 설정, 게임 일시정지, 이름 검증 로직 | 아니요 |
+| [`com.kmj5515.audio.wwise`](com.kmj5515.audio.wwise) | 위 인터페이스의 Wwise 구현, Wwise Addressables로 뱅크 로드, Wwise 이름 검사 메뉴와 빌드 게이트 | 예 |
 
 게임 코드는 `IAudioService`만 부릅니다. Wwise를 직접 부르지 않으므로, 코어 패키지만으로 가짜 백엔드를 넣어 테스트할 수 있습니다.
 
@@ -24,7 +24,25 @@ handle.Dispose();                          // 참조 -1, 0이 되면 10초 뒤 �
 - **참조 카운트**: 여러 존이 같은 뱅크를 써도 한 번만 올립니다.
 - **동시 요청 공유**: 로드 중에 또 요청하면 같은 로드를 기다립니다.
 - **지연 해제**: 경계를 왔다 갔다 해도 바로 내리지 않습니다. 기본 10초이며 `SoundBankOptions.UnloadDelaySeconds`로 바꿉니다.
+  두 존 경계를 10번 왕복할 때 실제 로드가 21번에서 2번으로 줄어듭니다(`BankChurnTests`).
 - **로드 중 해제 보류**: 로드가 끝난 뒤에 내립니다.
+- **진단용 읽기 API**: `GetEntries(List<BankEntryInfo>)`로 뱅크별 참조 수·준비 여부·언로드까지 남은 초를, `TotalLoadCount`·`TotalUnloadCount`로 실제 로드·언로드 수를 읽습니다. 디버그 화면에서 churn을 실시간으로 볼 때 씁니다.
+
+## 게임 일시정지
+```csharp
+audio.SetPaused(true);    // PostEvent로 낸 소리를 멈춤. 멈춘 동안 새로 낸 소리도 바로 멈춤
+audio.SetPaused(false);   // 멈춘 자리부터 이어서 재생
+
+audio.PostEventIgnoringPause("Play_UI_Click", gameObject);   // 일시정지를 따르지 않는 소리(UI, 메뉴 배경음)
+```
+- 오디오 존 앰비언스는 `PostEventIgnoringPause`로 재생합니다. 일시정지 메뉴에서 볼륨을 바꾸면 바로 들립니다.
+- Wwise 구현은 재생 ID별로 Pause/Resume합니다. 엔진 전체 `Suspend`는 쓰지 않습니다(Wwise 통합이 창 포커스가 돌아올 때 풀어 버립니다).
+- 두 메서드는 인터페이스 기본 구현이 있어서, 직접 만든 `IAudioService` 구현체도 고치지 않고 컴파일됩니다.
+
+## 이름 검증 (Wwise)
+코드와 에셋에 적은 이벤트·뱅크·RTPC·스위치 이름을 Wwise가 만든 `SoundbanksInfo.json`과 비교합니다. 대소문자는 무시하고, 오타면 가장 가까운 이름을 제안합니다.
+- 직접 실행: **Tools > Audio > Wwise 이름 검사**
+- 빌드 게이트: 빌드할 때 자동으로 검사합니다. 이벤트·뱅크·Aux 버스 이름이 틀리면 빌드가 실패하고, RTPC·스위치는 경고만 남깁니다. `SoundbanksInfo.json`이 없으면 경고만 하고 통과합니다.
 
 ## 요구 사항
 - Unity 6 (6000.0) 이상
@@ -37,14 +55,14 @@ handle.Dispose();                          // 참조 -1, 0이 되면 10초 뒤 �
 
 ### 1단계: 코어만 (Wwise 없이도 됨)
 ```json
-"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.0.0"
+"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.2.0"
 ```
 
 ### 2단계: Wwise 구현 (Wwise 통합 설치 후)
 ```json
 "com.audiokinetic.wwise.addressables": "https://github.com/audiokinetic/WwiseUnityAddressables.git#v26.1.4",
-"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.0.0",
-"com.kmj5515.audio.wwise": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio.wwise#v1.0.0"
+"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.2.0",
+"com.kmj5515.audio.wwise": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio.wwise#v1.2.0"
 ```
 
 - **세 줄을 모두 적어야 합니다.** 유니티는 Git으로 받은 패키지의 의존성을 Git에서 자동으로 받아 오지 않습니다.
@@ -64,8 +82,13 @@ handle.Dispose();                          // 참조 -1, 0이 되면 10초 뒤 �
 ```json
 "testables": [ "com.kmj5515.audio", "com.kmj5515.audio.wwise" ]
 ```
-- `com.kmj5515.audio`: EditMode 테스트, 가짜 백엔드 사용
-- `com.kmj5515.audio.wwise`: PlayMode 통합 테스트, 실제 Wwise 필요
+| 어셈블리 | 종류 | 테스트 |
+|---|---|---|
+| `Audio.Tests` | EditMode, 가짜 백엔드 사용 (Wwise 불필요) | 79 |
+| `Audio.Wwise.Editor.Tests` | EditMode, `SoundbanksInfo.json` 읽기 | 3 |
+| `Audio.Wwise.Tests` | PlayMode 통합 테스트, 실제 Wwise 필요 | 5 |
+
+변경 이력은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
 ## 맵툴 연동
 [`com.kmj5515.maptool`](https://github.com/kmj5515/unity-maptool)과 함께 설치하면 맵툴의 존 모드로 오디오 존을 그릴 수 있습니다.
