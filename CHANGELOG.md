@@ -2,6 +2,11 @@
 
 두 패키지(`com.kmj5515.audio`, `com.kmj5515.audio.wwise`)는 같은 버전으로 함께 올린다.
 
+## [1.3.0] - 2026-12-14
+### Added
+- 볼륨 채널 `VolumeChannel.Music`(RTPC `Volume_Music`). enum 맨 뒤에 붙여 기존 채널 값과 저장 키(`Audio.Volume.{채널}`)는 그대로다.
+  `VolumeSettings.Channels`를 도는 코드(설정 화면, 이름 검증)는 자동으로 네 번째 채널을 본다.
+
 ## [1.2.0] - 2026-12-07
 ### Added
 - 게임 일시정지: `IAudioService.SetPaused(bool)`. `PostEvent`로 낸 소리를 멈추고 이어서 재생한다. 멈춘 동안 낸 소리도 바로 멈춘다.

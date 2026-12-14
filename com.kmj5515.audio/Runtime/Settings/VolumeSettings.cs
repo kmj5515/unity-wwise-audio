@@ -9,6 +9,8 @@ namespace Audio
         Master,
         Ambience,
         Sfx,
+        /// <summary>배경음악. 1.3.0에서 추가(맨 뒤에 둬서 기존 값의 순서를 바꾸지 않는다).</summary>
+        Music,
     }
 
     /// <summary>
@@ -24,7 +26,7 @@ namespace Audio
         public const int Default = 100;
 
         public static readonly IReadOnlyList<VolumeChannel> Channels =
-            new[] { VolumeChannel.Master, VolumeChannel.Ambience, VolumeChannel.Sfx };
+            new[] { VolumeChannel.Master, VolumeChannel.Ambience, VolumeChannel.Sfx, VolumeChannel.Music };
 
         private readonly IVolumeStore store;
         private readonly int[] values = new int[Channels.Count];
@@ -47,6 +49,7 @@ namespace Audio
             VolumeChannel.Master => "Volume_Master",
             VolumeChannel.Ambience => "Volume_Ambience",
             VolumeChannel.Sfx => "Volume_SFX",
+            VolumeChannel.Music => "Volume_Music",
             _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, null),
         };
 

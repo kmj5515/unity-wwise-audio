@@ -50,6 +50,7 @@ namespace Audio.Tests
                 "rtpc Volume_Master=70",
                 "rtpc Volume_Ambience=100",
                 "rtpc Volume_SFX=100",
+                "rtpc Volume_Music=100",
             }, audio.Calls);
         }
 
@@ -122,6 +123,21 @@ namespace Audio.Tests
             memoryOnly.Set(VolumeChannel.Sfx, 10);
             memoryOnly.Flush();
             Assert.AreEqual(10, memoryOnly.Get(VolumeChannel.Sfx));
+        }
+
+        [Test]
+        public void Music_HasOwnRtpcAndStoreKey()
+        {
+            var settings = new VolumeSettings(store);
+            settings.Bind(audio);
+            audio.Calls.Clear();
+
+            settings.Set(VolumeChannel.Music, 35);
+
+            Assert.AreEqual("Volume_Music", VolumeSettings.RtpcName(VolumeChannel.Music));
+            Assert.AreEqual(35, store.Values[VolumeChannel.Music]);
+            CollectionAssert.AreEqual(new[] { "rtpc Volume_Music=35" }, audio.Calls);
+            Assert.AreEqual(100, settings.Get(VolumeChannel.Sfx), "다른 채널은 그대로");
         }
     }
 }
