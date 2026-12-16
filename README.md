@@ -99,14 +99,14 @@ audio.PostEventIgnoringPause("Play_UI_Click", gameObject);   // 일시정지를 
 
 ### 1단계: 코어만 (Wwise 없이도 됨)
 ```json
-"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.3.0"
+"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.3.1"
 ```
 
 ### 2단계: Wwise 구현 (Wwise 통합 설치 후)
 ```json
 "com.audiokinetic.wwise.addressables": "https://github.com/audiokinetic/WwiseUnityAddressables.git#v26.1.4",
-"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.3.0",
-"com.kmj5515.audio.wwise": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio.wwise#v1.3.0"
+"com.kmj5515.audio": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio#v1.3.1",
+"com.kmj5515.audio.wwise": "https://github.com/kmj5515/unity-wwise-audio.git?path=com.kmj5515.audio.wwise#v1.3.1"
 ```
 
 - **세 줄을 모두 적어야 합니다.** 유니티는 Git으로 받은 패키지의 의존성을 Git에서 자동으로 받아 오지 않습니다.
@@ -130,7 +130,7 @@ audio.PostEventIgnoringPause("Play_UI_Click", gameObject);   // 일시정지를 
 |---|---|---|
 | `Audio.Tests` | EditMode, 가짜 백엔드 사용 (Wwise 불필요) | 79 |
 | `Audio.Wwise.Editor.Tests` | EditMode, `SoundbanksInfo.json` 읽기 | 3 |
-| `Audio.Wwise.Tests` | PlayMode 통합 테스트, 실제 Wwise 필요 | 5 |
+| `Audio.Wwise.Tests` | PlayMode 통합 테스트, 실제 Wwise 필요 | 6 |
 
 변경 이력은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 

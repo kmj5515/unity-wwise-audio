@@ -2,6 +2,11 @@
 
 두 패키지(`com.kmj5515.audio`, `com.kmj5515.audio.wwise`)는 같은 버전으로 함께 올린다.
 
+## [1.3.1] - 2026-12-16
+### Fixed
+- Wwise: 엔진이 꺼진 뒤의 호출(`PostEvent`, `SetRtpc`, `SetState`, `SetSwitch`, `SetAuxSend`, `Stop`, `StopAll`, 일시정지)을 조용히 무시한다.
+  앱 종료 때 `AkInitializer`가 엔진을 먼저 끄고, 그 뒤 파괴되는 오브젝트가 정리 호출을 보내 `SetRtpc ... 실패: AK_Fail` 경고가 남던 문제.
+
 ## [1.3.0] - 2026-12-14
 ### Added
 - 볼륨 채널 `VolumeChannel.Music`(RTPC `Volume_Music`). enum 맨 뒤에 붙여 기존 채널 값과 저장 키(`Audio.Volume.{채널}`)는 그대로다.

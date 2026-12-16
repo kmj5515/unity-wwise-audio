@@ -21,12 +21,18 @@ namespace Audio.Wwise
         public WwiseAudioService()
         {
             pausable = new PausablePlaybacks(
-                p => AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Pause, p.Id),
-                p => AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Resume, p.Id));
+                p => { if (EngineReady) AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Pause, p.Id); },
+                p => { if (EngineReady) AkUnitySoundEngine.ExecuteActionOnPlayingID(AkActionOnEventType.AkActionOnEventType_Resume, p.Id); });
             onEventEnd = OnEventEnd; // 재생마다 델리게이트를 새로 만들지 않게 한 번만 만든다.
         }
 
         public bool IsPaused => pausable.IsPaused;
+
+        /// <summary>
+        /// 엔진이 꺼진 뒤에 오는 호출은 조용히 무시한다. 앱 종료 때 AkInitializer.OnApplicationQuit이 엔진을 먼저 끄고,
+        /// 그 뒤에 파괴되는 UI·게임 오브젝트가 정리 호출(일시정지 해제 RTPC 등)을 보내 AK_Fail 경고만 남기기 때문이다.
+        /// </summary>
+        private static bool EngineReady => AkUnitySoundEngine.IsInitialized();
 
         /// <summary>테스트용. 일시정지를 따르는 재생 중 아직 끝나지 않은 수.</summary>
         internal int PausableCount => pausable.Count;
@@ -57,7 +63,7 @@ namespace Audio.Wwise
         }
 
         private static bool CanPost(string eventName, GameObject emitter) =>
-            !string.IsNullOrEmpty(eventName) && emitter != null;
+            EngineReady && !string.IsNullOrEmpty(eventName) && emitter != null;
 
         private static AudioPlayback Checked(uint id, string eventName, GameObject emitter)
         {
@@ -68,32 +74,32 @@ namespace Audio.Wwise
 
         public void Stop(AudioPlayback playback, int fadeOutMs = 0)
         {
-            if (!playback.IsValid) return;
+            if (!playback.IsValid || !EngineReady) return;
             AkUnitySoundEngine.StopPlayingID(playback.Id, Math.Max(0, fadeOutMs),
                 AkCurveInterpolation.AkCurveInterpolation_Linear);
         }
 
         public void StopAll(GameObject emitter)
         {
-            if (emitter == null) return;
+            if (emitter == null || !EngineReady) return;
             AkUnitySoundEngine.StopAll(emitter);
         }
 
         public void SetSwitch(string switchGroup, string switchValue, GameObject emitter)
         {
-            if (string.IsNullOrEmpty(switchGroup) || string.IsNullOrEmpty(switchValue) || emitter == null) return;
+            if (string.IsNullOrEmpty(switchGroup) || string.IsNullOrEmpty(switchValue) || emitter == null || !EngineReady) return;
             Check(AkUnitySoundEngine.SetSwitch(switchGroup, switchValue, emitter), $"SetSwitch {switchGroup}/{switchValue}");
         }
 
         public void SetState(string stateGroup, string stateValue)
         {
-            if (string.IsNullOrEmpty(stateGroup) || string.IsNullOrEmpty(stateValue)) return;
+            if (string.IsNullOrEmpty(stateGroup) || string.IsNullOrEmpty(stateValue) || !EngineReady) return;
             Check(AkUnitySoundEngine.SetState(stateGroup, stateValue), $"SetState {stateGroup}/{stateValue}");
         }
 
         public void SetRtpc(string rtpcName, float value, GameObject emitter = null)
         {
-            if (string.IsNullOrEmpty(rtpcName)) return;
+            if (string.IsNullOrEmpty(rtpcName) || !EngineReady) return;
             var result = emitter != null
                 ? AkUnitySoundEngine.SetRTPCValue(rtpcName, value, emitter)
                 : AkUnitySoundEngine.SetRTPCValue(rtpcName, value);
@@ -106,7 +112,7 @@ namespace Audio.Wwise
 
         public void SetAuxSend(string auxBusName, float sendLevel, GameObject emitter)
         {
-            if (emitter == null || auxSends == null) return;
+            if (emitter == null || auxSends == null || !EngineReady) return;
 
             auxSends.Reset();
             if (!string.IsNullOrEmpty(auxBusName))
